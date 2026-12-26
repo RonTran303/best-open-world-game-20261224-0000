@@ -1,5 +1,6 @@
 // LANTERNVALE — game state, input, errands, vehicles, saving and the
-// deterministic screenshot presets (?shot=valley|map|town|title&seed=1).
+// deterministic screenshot presets
+// (?shot=title|frostmere|glassdune|map|valley|town&seed=1).
 
 import { WORLD, REGIONS, MODES, COUNTS } from './data.js';
 import {
@@ -26,11 +27,21 @@ const S = {
   embers: 0, shardsGot: 0, litCount: 0, questsDone: 0, questsActive: 0,
   prompt: '', toast: '', toastT: 0, dialog: null,
   walkTarget: null, hasSave: false, muted: false, won: false,
+  trail: [], // ground the lantern has been carried over, oldest first
 };
 const keys = new Set();
 const SAVE_KEY = 'lanternvale-save-v1';
 
 function toast(msg) { S.toast = msg; S.toastT = 3.6; }
+
+// Lay a bead of lantern light every stride; the ribbon behind the hero
+// is the road their light has made. Capped so a long wander stays cheap.
+function recordTrail() {
+  const p = S.player, last = S.trail[S.trail.length - 1];
+  if (last && dist(p.x, p.y, last.x, last.y) < 26) return;
+  S.trail.push({ x: p.x, y: p.y });
+  if (S.trail.length > 1400) S.trail.splice(0, S.trail.length - 1400);
+}
 
 function questTargetOf(q) {
   if (!q) return null;
@@ -176,6 +187,7 @@ function save() {
       lit: world.landmarks.map((l) => (l.lit ? 1 : 0)).join(''),
       found: world.landmarks.map((l) => (l.discovered ? 1 : 0)).join(''),
       x: S.player.x, y: S.player.y, embers: S.embers, dayT: S.dayT,
+      trail: S.trail.slice(-700).map((p) => [Math.round(p.x), Math.round(p.y)]),
       tracked: S.tracked ? S.tracked.id : 0, won: S.won,
     }));
     S.hasSave = true;
@@ -201,6 +213,7 @@ function load() {
     S.litCount = world.landmarks.filter((l) => l.great && l.lit).length;
     S.player.x = d.x; S.player.y = d.y;
     S.embers = d.embers || 0; S.dayT = d.dayT ?? 0.34; S.won = !!d.won;
+    if (Array.isArray(d.trail)) S.trail = d.trail.map(([x, y]) => ({ x, y }));
     S.tracked = world.quests[d.tracked] || null;
     S.hasSave = true;
     return true;
@@ -221,7 +234,47 @@ function applyShot(name) {
       }
     }
   };
-  if (name === 'valley') {
+  // A walked curve of lantern light ending at the hero, so the trail
+  // mechanic is visible in the still frame exactly as in play.
+  const seedTrail = (x0, y0, mx, my, x1, y1) => {
+    S.trail = [];
+    for (let i = 0; i <= 44; i++) {
+      const u = i / 44, v = 1 - u;
+      S.trail.push({
+        x: v * v * x0 + 2 * v * u * mx + u * u * x1,
+        y: v * v * y0 + 2 * v * u * my + u * u * y1,
+      });
+    }
+  };
+  if (name === 'frostmere') {
+    // Snow biome: the lit Frostmere Light lighthouse over white drifts.
+    S.dayT = 0.37; S.weather = 0;
+    S.player.x = 2986; S.player.y = 548; S.player.dir = 1; S.player.angle = -0.5;
+    seedTrail(2370, 950, 2620, 690, S.player.x, S.player.y);
+    revealRoads(150);
+    reveal(S.explored, S.player.x, S.player.y, 380);
+    reveal(S.explored, 2520, 760, 300);
+    [0, 3, 6, 9].forEach((i) => { world.landmarks[i].lit = true; });
+    [9, 10, 11].forEach((i) => { world.landmarks[i].discovered = true; });
+    S.litCount = 4; S.shardsGot = 47; S.embers = 230;
+    for (let i = 0; i < 6; i++) world.quests[i].state = 'done';
+    const q = world.quests.find((qq) => qq.kind === 'visit' && world.landmarks[qq.targetLm].region === 3) || world.quests[16];
+    q.state = 'active'; S.tracked = q;
+  } else if (name === 'glassdune') {
+    // Desert biome: the Glassdune Spire and Singing Dune Arch over sand.
+    S.dayT = 0.60; S.weather = 0;
+    S.player.x = 2746; S.player.y = 1446; S.player.dir = 1; S.player.angle = -0.45;
+    seedTrail(2220, 1790, 2400, 1520, S.player.x, S.player.y);
+    revealRoads(150);
+    reveal(S.explored, S.player.x, S.player.y, 380);
+    reveal(S.explored, 2560, 1660, 320);
+    [0, 3, 6, 9, 12].forEach((i) => { world.landmarks[i].lit = true; });
+    [12, 13, 14].forEach((i) => { world.landmarks[i].discovered = true; });
+    S.litCount = 5; S.shardsGot = 58; S.embers = 312;
+    for (let i = 0; i < 9; i++) world.quests[i].state = 'done';
+    const q = world.quests.find((qq) => qq.kind === 'visit' && world.landmarks[qq.targetLm].region === 4) || world.quests[12];
+    q.state = 'active'; S.tracked = q;
+  } else if (name === 'valley') {
     S.dayT = 0.37; S.weather = 3;
     S.player.x = 1246; S.player.y = 1512; S.player.dir = 1; S.player.angle = -0.18;
     revealRoads(150);
@@ -240,8 +293,8 @@ function applyShot(name) {
       lm.discovered = true;
       reveal(S.explored, lm.x, lm.y, 240);
     }
-    [0, 3, 6].forEach((i) => { world.landmarks[i].lit = true; });
-    S.litCount = 3; S.shardsGot = 41; S.embers = 210;
+    [0, 3, 6, 9, 12].forEach((i) => { world.landmarks[i].lit = true; });
+    S.litCount = 5; S.shardsGot = 41; S.embers = 210;
     const q = world.quests.find((qq) => qq.kind === 'visit' && qq.targetLm === 21) || world.quests[4];
     q.state = 'active'; S.tracked = q;
     S.overlay = 'map';
@@ -260,10 +313,15 @@ function applyShot(name) {
     S.tracked = world.quests[0];
     S.dialog = { name: 'Mira the Lamplighter · lamplighter', line: world.npcs[0].line };
   } else if (name === 'title') {
-    S.screen = 'title'; S.dayT = 0.76; S.weather = 3;
-    S.player.x = 1246; S.player.y = 1512; S.player.dir = 1;
+    // Violet Starfall Highlands behind the plate: a third biome on sight.
+    S.screen = 'title'; S.dayT = 0.78; S.weather = 3;
+    S.player.x = 2952; S.player.y = 2324; S.player.dir = 1; S.player.angle = -0.4;
+    seedTrail(2330, 2520, 2600, 2320, S.player.x, S.player.y);
     revealRoads(150);
-    world.landmarks[0].lit = true; world.landmarks[2].discovered = true;
+    reveal(S.explored, S.player.x, S.player.y, 380);
+    world.landmarks[21].lit = true;
+    [21, 22, 23].forEach((i) => { world.landmarks[i].discovered = true; });
+    S.litCount = 1;
   }
   refreshQuestDerived();
   snapCamera();
@@ -321,6 +379,7 @@ function update(dt) {
     p.angle = Math.atan2(my, mx);
     if (mx) p.dir = mx > 0 ? 1 : -1;
     if (p.vehicle) { p.vehicle.x = p.x; p.vehicle.y = p.y; p.vehicle.angle = p.angle; }
+    recordTrail();
   }
   reveal(S.explored, p.x, p.y, p.mode === 'foot' ? 225 : 275);
 

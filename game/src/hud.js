@@ -53,27 +53,28 @@ export function clockLabel(dayT) {
 export function drawHud(ctx, S) {
   const { player, world } = S;
   const region = REGIONS[regionAt(player.x, player.y)];
-  // Top-left status plate.
-  panel(ctx, 16, 14, 318, 104);
-  text(ctx, `✦ ${region.name}`, 32, 38, 20, GOLD, 'left', 700);
+  // Top-left status plate: where you are, how big the vale is, progress.
+  panel(ctx, 16, 14, 404, 134);
+  text(ctx, `✦ ${region.name}`, 32, 40, 23, GOLD, 'left', 700);
   const wIcon = S.night > 0.55 ? '☾' : WEATHERS[S.weather].icon;
   text(ctx, `${wIcon} ${clockLabel(S.dayT)} · ${WEATHERS[S.weather].name} · ${MODES[player.mode].label}`,
-    32, 66, 15, INK);
-  text(ctx, `✦ Great Lanterns ${S.litCount}/${COUNTS.greatLanterns}   ◆ Shards ${S.shardsGot}/${COUNTS.shards}`,
-    32, 90, 15, INK);
-  text(ctx, `✎ Errands ${S.questsDone}/${COUNTS.quests}   ☀ Embers ${S.embers}   Map lit ${exploredPct(S.explored)}%`,
-    32, 110, 14.5, DIM);
+    32, 69, 15.5, INK);
+  text(ctx, `${COUNTS.regions} regions · ${COUNTS.landmarks} landmarks · ${COUNTS.quests} errands · ${COUNTS.npcs} townsfolk`,
+    32, 95, 15, '#ffe9bd', 'left', 700);
+  text(ctx, `✦ Lanterns ${S.litCount}/${COUNTS.greatLanterns}  ◆ Shards ${S.shardsGot}/${COUNTS.shards}  ` +
+    `✎ Errands ${S.questsDone}/${COUNTS.quests}  ·  Map ${exploredPct(S.explored)}%`,
+    32, 121, 14.5, INK);
 
   // Tracked errand card under the status plate.
   const q = S.tracked;
   if (q) {
-    panel(ctx, 16, 128, 318, 86);
-    text(ctx, 'TRACKED ERRAND', 32, 146, 11.5, GOLD, 'left', 700);
-    text(ctx, fit(ctx, q.title, 288, 17), 32, 168, 17, INK, 'left', 700);
+    panel(ctx, 16, 158, 404, 86);
+    text(ctx, 'TRACKED ERRAND', 32, 176, 11.5, GOLD, 'left', 700);
+    text(ctx, fit(ctx, q.title, 372, 17), 32, 198, 17, INK, 'left', 700);
     const target = S.questTarget;
     const d = target ? Math.round(dist(player.x, player.y, target.x, target.y) / 10) : 0;
     const prog = q.kind === 'gather' ? ` · ${Math.min(q.progress, q.need)}/${q.need} shards` : '';
-    text(ctx, `${fit(ctx, 'from ' + world.npcs[q.giver].name, 190, 13.5)}${prog} · ${d} paces`, 32, 192, 13.5, DIM);
+    text(ctx, `${fit(ctx, 'from ' + world.npcs[q.giver].name, 260, 13.5)}${prog} · ${d} paces`, 32, 222, 13.5, DIM);
   }
 
   drawMinimap(ctx, S);
@@ -161,8 +162,8 @@ function drawMinimap(ctx, S) {
   ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -4.6); ctx.lineTo(-2.6, 0); ctx.lineTo(-5, 4.6); ctx.closePath(); ctx.fill();
   ctx.restore();
   ctx.restore();
-  text(ctx, `LANTERNVALE · ${COUNTS.regions} regions · ${COUNTS.landmarks} landmarks`,
-    mx + mw / 2, my + mh + 18, 12, DIM, 'center', 700);
+  text(ctx, `${COUNTS.regions} regions · ${COUNTS.landmarks} landmarks · ${COUNTS.shards} shards`,
+    mx + mw / 2, my + mh + 18, 12.5, DIM, 'center', 700);
 }
 
 export function drawFullMap(ctx, S) {

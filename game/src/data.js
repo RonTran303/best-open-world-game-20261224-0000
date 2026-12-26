@@ -12,11 +12,11 @@ export const REGIONS = [
   { name: 'Emberfall Vale', cx: 760, cy: 1460, ground: ['#7fae56', '#74a24e', '#8ab863'], tree: 'oak', accent: '#ffb347', blurb: 'Lantern-lit meadows where every road begins.' },
   { name: 'Mistwood', cx: 640, cy: 620, ground: ['#4e7d52', '#456f49', '#59895c'], tree: 'pine', accent: '#bfe3c8', blurb: 'Fog hangs between the pines until noon.' },
   { name: 'Sunspire Steppe', cx: 1780, cy: 560, ground: ['#c2a95e', '#b69c52', '#cdb36c'], tree: 'acacia', accent: '#ffe08a', blurb: 'Golden grass under a hammering sun.' },
-  { name: 'Frostmere', cx: 2820, cy: 520, ground: ['#dfe9ee', '#d2dfe8', '#eaf2f5'], tree: 'snowpine', accent: '#9fd4e8', blurb: 'A white silence broken only by bells.' },
-  { name: 'Glassdune', cx: 2860, cy: 1420, ground: ['#e3c07e', '#d9b26e', '#ecc98d'], tree: 'cactus', accent: '#ff9d5c', blurb: 'Dunes that ring faintly at dusk.' },
+  { name: 'Frostmere', cx: 2820, cy: 520, ground: ['#eef4f8', '#d7e7f2', '#f8fcfe'], tree: 'snowpine', accent: '#9fd4e8', blurb: 'A white silence broken only by bells.' },
+  { name: 'Glassdune', cx: 2860, cy: 1420, ground: ['#eec27f', '#e0a95c', '#f5d296'], tree: 'cactus', accent: '#ff9d5c', blurb: 'Dunes that ring faintly at dusk.' },
   { name: 'Coralmarsh', cx: 1780, cy: 2080, ground: ['#6f9a6a', '#63905f', '#7ba576'], tree: 'willow', accent: '#ffb3a0', blurb: 'Reeds, slow water and heron shrines.' },
-  { name: 'Ashen Hollow', cx: 680, cy: 2180, ground: ['#6b5a52', '#5f4f48', '#77645b'], tree: 'dead', accent: '#ff7a4d', blurb: 'Old ash, warm stones, ember vents.' },
-  { name: 'Starfall Highlands', cx: 2860, cy: 2180, ground: ['#7d7fae', '#70729e', '#8b8dbb'], tree: 'crystal', accent: '#c9b8ff', blurb: 'Violet grass where meteors once fell.' },
+  { name: 'Ashen Hollow', cx: 680, cy: 2180, ground: ['#5d4c46', '#4e3f3a', '#6c5951'], tree: 'dead', accent: '#ff7a4d', blurb: 'Old ash, warm stones, ember vents.' },
+  { name: 'Starfall Highlands', cx: 2860, cy: 2180, ground: ['#8a7fc0', '#786db0', '#9d92d4'], tree: 'crystal', accent: '#c9b8ff', blurb: 'Violet grass where meteors once fell.' },
 ];
 
 // 24 named landmarks, three per region. The first in each region carries a

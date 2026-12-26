@@ -54,9 +54,46 @@ function drawGround(ctx, S) {
         ctx.fillStyle = 'rgba(232,210,160,0.55)';
         ctx.fillRect(sx, sy, T + 1, T + 1);
       }
-      // Grass tufts, flowers, pebbles — deterministic per tile.
+      // Biome ground dressing, deterministic per tile, so each region
+      // reads at a glance: snow drifts, dune ripples, ash cracks,
+      // crystal glints, dry steppe grass.
       const gx = sx + 8 + h * 34, gy = sy + 10 + ((h * 7) % 1) * 30;
-      if (reg.tree !== 'cactus' && reg.tree !== 'dead') {
+      if (reg.tree === 'snowpine') {
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.ellipse(gx, gy, 15, 5, h * 2, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(150,200,230,0.55)';
+        ctx.beginPath(); ctx.ellipse(gx + 6, gy + 3, 10, 3.4, h * 2, 0, 6.29); ctx.fill();
+        if (h > 0.6) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(gx - 8, gy - 7, 2.2, 0, 6.29); ctx.fill(); }
+      } else if (reg.tree === 'cactus') {
+        ctx.strokeStyle = 'rgba(176,116,52,0.36)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        for (let rIdx = 0; rIdx < 2; rIdx++) {
+          ctx.beginPath();
+          ctx.moveTo(sx + 4, gy + rIdx * 13 - 6);
+          ctx.quadraticCurveTo(sx + 25, gy + rIdx * 13 - 13, sx + 47, gy + rIdx * 13 - 5);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255,240,205,0.42)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(sx + 4, gy - 9); ctx.quadraticCurveTo(sx + 25, gy - 16, sx + 47, gy - 8); ctx.stroke();
+      } else if (reg.tree === 'dead') {
+        ctx.strokeStyle = 'rgba(28,20,18,0.65)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(gx - 13, gy + 6); ctx.lineTo(gx - 2, gy); ctx.lineTo(gx + 8, gy + 5); ctx.lineTo(gx + 15, gy - 2); ctx.stroke();
+        if (h > 0.45) { ctx.fillStyle = 'rgba(255,122,60,0.9)'; ctx.beginPath(); ctx.arc(gx + 2, gy + 1, 2.6, 0, 6.29); ctx.fill(); }
+      } else if (reg.tree === 'crystal') {
+        ctx.fillStyle = h > 0.5 ? 'rgba(216,200,255,0.9)' : 'rgba(150,130,230,0.85)';
+        ctx.save(); ctx.translate(gx, gy); ctx.rotate(h * 3);
+        ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(3.4, 0); ctx.lineTo(0, 7); ctx.lineTo(-3.4, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.beginPath(); ctx.arc(gx + 11, gy - 8, 1.9, 0, 6.29); ctx.fill();
+      } else if (reg.tree === 'acacia') {
+        ctx.strokeStyle = 'rgba(150,116,44,0.6)'; ctx.lineWidth = 2;
+        for (let b = -2; b <= 2; b++) {
+          ctx.beginPath(); ctx.moveTo(gx + b * 4, gy + 4);
+          ctx.quadraticCurveTo(gx + b * 6, gy - 6, gx + b * 9, gy - 12); ctx.stroke();
+        }
+      }
+      // Grass tufts, flowers, pebbles — deterministic per tile.
+      if (reg.tree !== 'cactus' && reg.tree !== 'dead' && reg.tree !== 'snowpine' && reg.tree !== 'crystal') {
         ctx.strokeStyle = 'rgba(30,70,30,0.45)'; ctx.lineWidth = 2;
         for (let b = -1; b <= 1; b++) {
           ctx.beginPath(); ctx.moveTo(gx + b * 4, gy);
@@ -150,7 +187,7 @@ function drawRoads(ctx, S) {
 }
 
 function drawTree(ctx, tr, x, y, t) {
-  const s = tr.s, sway = Math.sin(t * 1.3 + tr.sway) * 2;
+  const s = tr.s * 0.9, sway = Math.sin(t * 1.3 + tr.sway) * 2;
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(x + 6, y + 4, 24 * s, 8 * s, 0, 0, 6.29); ctx.fill();
   if (tr.kind === 'cactus') {
@@ -570,10 +607,52 @@ function drawLandmark(ctx, lm, x, y, S) {
   }
 }
 
+// The lantern trail: a ribbon of carried light left on the ground where
+// the player has actually walked — the hook, drawn. Older light is thin
+// and faint; the stretch behind the hero burns bright.
+function drawTrail(ctx, S) {
+  const pts = S.trail || [];
+  if (pts.length < 2) return;
+  const { cam, t } = S;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (b.x < cam.x - 60 && a.x < cam.x - 60) continue;
+      if (b.x > cam.x + VIEW.w + 60 && a.x > cam.x + VIEW.w + 60) continue;
+      if (b.y < cam.y - 60 && a.y < cam.y - 60) continue;
+      if (b.y > cam.y + VIEW.h + 60 && a.y > cam.y + VIEW.h + 60) continue;
+      const age = i / pts.length; // 0 oldest, 1 at the hero's heels
+      if (pass === 0) { // warm shadow so light reads on snow and sand
+        ctx.strokeStyle = `rgba(146,84,26,${0.10 + age * 0.30})`;
+        ctx.lineWidth = 10 + age * 16;
+      } else if (pass === 1) {
+        ctx.strokeStyle = `rgba(255,170,60,${0.16 + age * 0.42})`;
+        ctx.lineWidth = 7 + age * 13;
+      } else {
+        ctx.strokeStyle = `rgba(255,232,170,${0.35 + age * 0.65})`;
+        ctx.lineWidth = 2.8 + age * 5;
+      }
+      ctx.beginPath();
+      ctx.moveTo(a.x - cam.x, a.y - cam.y);
+      ctx.lineTo(b.x - cam.x, b.y - cam.y);
+      ctx.stroke();
+    }
+  }
+  // Lantern motes hover over the freshest stretch of light.
+  for (let i = Math.max(0, pts.length - 26); i < pts.length; i += 3) {
+    const p = pts[i];
+    const x = p.x - cam.x, y = p.y - cam.y - 10 - Math.sin(t * 2.4 + i) * 3;
+    if (x < -30 || x > VIEW.w + 30 || y < -30 || y > VIEW.h + 30) continue;
+    lanternDot(ctx, x, y, 3.2, S);
+  }
+}
+
 export function drawWorld(ctx, S) {
   const { world, cam, player, t } = S;
   drawGround(ctx, S);
   drawRoads(ctx, S);
+  drawTrail(ctx, S);
 
   // Ember shards sparkle above the grass.
   for (const sh of world.shards) {
@@ -594,7 +673,13 @@ export function drawWorld(ctx, S) {
   const items = [];
   const npcLabels = [];
   const inView = (x, y, m = 190) => x > cam.x - m && x < cam.x + VIEW.w + m && y > cam.y - m && y < cam.y + VIEW.h + m;
-  for (const tr of world.trees) if (inView(tr.x, tr.y)) items.push({ y: tr.y, draw: () => drawTree(ctx, tr, tr.x - cam.x, tr.y - cam.y, t) });
+  // A small clearing follows the hero so the lantern-bearer never
+  // disappears into a canopy.
+  for (const tr of world.trees) {
+    if (inView(tr.x, tr.y) && dist(player.x, player.y, tr.x, tr.y) > 84) {
+      items.push({ y: tr.y, draw: () => drawTree(ctx, tr, tr.x - cam.x, tr.y - cam.y, t) });
+    }
+  }
   for (const rk of world.rocks) if (inView(rk.x, rk.y)) items.push({
     y: rk.y, draw: () => {
       const x = rk.x - cam.x, y = rk.y - cam.y;
@@ -624,7 +709,7 @@ export function drawWorld(ctx, S) {
     items.push({
       y: npc.y, draw: () => {
         drawPerson(ctx, npc.x - cam.x, npc.y - cam.y, {
-          scale: 0.92, cloak: `hsl(${Math.floor(npc.hue * 360)},42%,38%)`,
+          scale: 1.02, cloak: `hsl(${Math.floor(npc.hue * 360)},42%,38%)`,
           dir: Math.sin(t * 0.4 + npc.phase) > 0 ? 1 : -1, t: t + npc.phase,
           lantern: S.night > 0.3, hat: npc.id % 5 === 0 ? 'wide' : null,
         });
@@ -636,21 +721,32 @@ export function drawWorld(ctx, S) {
   // their vehicle stay readable in a crowd of trees and roofs.
   const drawPlayer = () => {
       const x = player.x - cam.x, y = player.y - cam.y;
+      // A pool of lantern light and a gold ring mark the hero at a glance.
+      const pool = ctx.createRadialGradient(x, y - 8, 6, x, y - 8, 96);
+      pool.addColorStop(0, 'rgba(255,205,110,0.42)');
+      pool.addColorStop(1, 'rgba(255,180,80,0)');
+      ctx.fillStyle = pool;
+      ctx.beginPath(); ctx.ellipse(x, y - 4, 96, 44, 0, 0, 6.29); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,209,102,0.95)'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.ellipse(x, y + 4, 34 + Math.sin(t * 3.2) * 2.5, 13, 0, 0, 6.29); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,247,224,0.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(x, y + 4, 27, 10, 0, 0, 6.29); ctx.stroke();
       if (player.mode === 'cart') {
         drawCart(ctx, x, y, player.angle, t, player.moving);
         drawPerson(ctx, x - Math.cos(player.angle) * 18, y - Math.sin(player.angle) * 18 - 16, {
-          scale: 1.02, cloak: '#1f6f66', dir: Math.cos(player.angle) >= 0 ? 1 : -1, t, lantern: true,
+          scale: 1.24, cloak: '#1f6f66', dir: Math.cos(player.angle) >= 0 ? 1 : -1, t, lantern: true,
         });
       } else if (player.mode === 'boat') {
         drawBoat(ctx, x, y, player.angle, t, player.moving);
         drawPerson(ctx, x - Math.cos(player.angle) * 16, y - Math.sin(player.angle) * 16 - 8, {
-          scale: 1.02, cloak: '#1f6f66', dir: Math.cos(player.angle) >= 0 ? 1 : -1, t, lantern: true,
+          scale: 1.24, cloak: '#1f6f66', dir: Math.cos(player.angle) >= 0 ? 1 : -1, t, lantern: true,
         });
       } else {
         drawPerson(ctx, x, y, {
-          scale: 1.14, cloak: '#1f6f66', dir: player.dir, moving: player.moving, t, lantern: true,
+          scale: 1.44, cloak: '#1f6f66', dir: player.dir, moving: player.moving, t, lantern: true,
         });
       }
+      if (S.screen !== 'title') label(ctx, '✦ YOU', x, y - 102, 14.5, '#ffd166');
   };
   items.sort((a, b) => a.y - b.y);
   for (const it of items) it.draw();
